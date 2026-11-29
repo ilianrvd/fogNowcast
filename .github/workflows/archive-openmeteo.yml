@@ -1,0 +1,59 @@
+name: archive-openmeteo
+# Open-Meteo model forecasts at the airports, branch archive-openmeteo (docs/openmeteo_archive.md).
+# Daily: tops up the current month, then continues the backfill until the call budget (default 7500 of the
+# 10 000 free calls a day, at most 4000 an hour). Manual: same, with another budget, or a dry run.
+on:
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: "Max Open-Meteo calls in this run (free plan: 10000 a day, 5000 an hour)"
+        default: "7500"
+      dry_run:
+        description: "Only print what is missing and its estimated cost"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive-openmeteo
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Fetch archive-openmeteo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # exit code 2 = branch does not exist yet (first run); any other failure stops the run
+          rc=0; git ls-remote --exit-code --heads origin archive-openmeteo >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = 0 ]; then
+            git clone -q --depth 1 --single-branch --branch archive-openmeteo \
+              "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" arch
+            rm -rf arch/.git
+          elif [ "$rc" = 2 ]; then
+            mkdir -p arch
+          else
+            echo "git ls-remote failed ($rc)"; exit 1
+          fi
+      - name: Fetch from Open-Meteo
+        id: fetch
+        env:
+          BUDGET: ${{ inputs.budget || '7500' }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python -m ingest.openmeteo_archive --archive arch --budget "$BUDGET" --max-minutes 150 $DRY_RUN
+      # publish what was fetched even if the fetch step failed half-way (the files are complete per request)
+      - if: ${{ always() && !inputs.dry_run && hashFiles('arch/manifest.json') != '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: tools/publish_openmeteo_archive.sh arch
