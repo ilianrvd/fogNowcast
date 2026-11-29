@@ -1,0 +1,22 @@
+name: probe-openmeteo-archive
+# Manual one-off probe for docs/openmeteo_archive.md (stage 2): about 50 requests to Open-Meteo, writes nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-openmeteo-archive
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python tools/probe_openmeteo_archive.py
