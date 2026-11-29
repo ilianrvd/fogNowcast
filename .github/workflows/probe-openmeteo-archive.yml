@@ -2,6 +2,11 @@ name: probe-openmeteo-archive
 # Manual one-off probe for docs/openmeteo_archive.md (stage 2): about 50 requests to Open-Meteo, writes nothing.
 on:
   workflow_dispatch:
+    inputs:
+      sections:
+        description: "Sections to run, e.g. '2 3' (empty = all)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -13,10 +18,10 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python tools/probe_openmeteo_archive.py
+      - run: python tools/probe_openmeteo_archive.py ${{ inputs.sections }}

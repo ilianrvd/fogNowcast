@@ -33,8 +33,10 @@ MODELS = ["ecmwf_ifs", "icon_eu", "gfs_seamless", "chmi_aladin_central_europe_2k
 # (start, end): early 2022, the documented ICON-EU start, then one winter week per year, plus summers for ALADIN
 HF_WINDOWS = [("2022-01-10", "2022-01-12"), ("2022-11-22", "2022-11-26"), ("2023-01-10", "2023-01-12"),
               ("2024-01-10", "2024-01-12"), ("2025-01-10", "2025-01-12"), ("2026-01-10", "2026-01-12")]
-ALADIN_EXTRA = [("2022-06-10", "2022-06-12"), ("2023-06-10", "2023-06-12"), ("2024-06-10", "2024-06-12"),
-                ("2025-06-10", "2025-06-12")]
+# Run 46245426549 (2026-11-29): ALADIN was empty in every winter window above and in 2022-06, then the job hit
+# its time limit. Look for its start with a few short windows instead.
+ALADIN_EXTRA = [("2025-06-10", "2025-06-10"), ("2026-04-02", "2026-04-02"), ("2026-10-01", "2026-10-01")]
+ONLY = sys.argv[1:]  # optional: section numbers to run, e.g. "2 3"
 SR_RUNS = {
     "ecmwf_ifs": ["2024-03-13T12:00", "2024-03-14T00:00", "2024-12-15T06:00", "2025-01-15T18:00"],
     "icon_eu": ["2026-04-01T00:00", "2026-04-02T00:00"],
@@ -49,10 +51,12 @@ NB_VARS = ["visibility", "cloud_cover_low", "temperature_2m", "dew_point_2m", "r
 
 def get(url, q):
     req = urllib.request.Request(url + "?" + urllib.parse.urlencode(q), headers={"User-Agent": UA})
-    for attempt, wait in enumerate((5, 15, 45, None)):
+    for attempt, wait in enumerate((5, None)):
         try:
-            with urllib.request.urlopen(req, timeout=90) as r:
-                return json.load(r), dict(r.headers)
+            with urllib.request.urlopen(req, timeout=40) as r:
+                hdr = dict(r.headers)
+                print(f"   cost={hdr.get('X-RateLimit-Cost')}")
+                return json.load(r), hdr
         except urllib.error.HTTPError as e:
             body = e.read()[:300].decode("utf-8", "replace")
             if e.code == 429 and wait:
@@ -97,8 +101,10 @@ def main() -> int:
     shown_headers = False
 
     print("== 1. Historical Forecast, LBSF")
-    for model in MODELS:
-        windows = HF_WINDOWS + (ALADIN_EXTRA if model.startswith("chmi") else [])
+    if ONLY and "1" not in ONLY:
+        print("   skipped")
+    for model in (MODELS if not ONLY or "1" in ONLY else []):
+        windows = ALADIN_EXTRA if model.startswith("chmi") else HF_WINDOWS
         for start, end in windows:
             d, hdr = get(HF_URL, {**base, "models": model, "start_date": start, "end_date": end})
             if not shown_headers:
