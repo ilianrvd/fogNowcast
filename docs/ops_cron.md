@@ -25,6 +25,19 @@ GitHub Actions не пуска редовно собствения си `schedul
 
 Токенът не се записва в repo-то. Ако изтече, задачата в cron-job.org връща 401.
 
+## `archive-metar` и `archive-openmeteo` (веднъж на ден)
+
+От 2026-12-01. Вграденият `schedule` на GitHub пусна `archive-metar` (04:07 UTC) с 9 ч закъснение на 29.11 и с 11 ч на 30.11, а `archive-openmeteo` (04:37 UTC) на 30.11 с 11 ч закъснение и на 1.12 изобщо не го пусна. Затова и двата работни процеса се пускат от cron-job.org, а `schedule` е махнат (иначе закъснялото пускане идва втори път в същия ден).
+
+Двете задачи са копие на `ingest-ntu-live`, със същия токен и заглавия и тяло `{"ref":"main"}`:
+
+| Задача | URL | Разписание |
+|---|---|---|
+| `archive-metar` | `https://api.github.com/repos/ilianrvd/fogNowcast/actions/workflows/archive-metar.yml/dispatches` | всеки ден 04:07 UTC |
+| `archive-openmeteo` | `https://api.github.com/repos/ilianrvd/fogNowcast/actions/workflows/archive-openmeteo.yml/dispatches` | всеки ден 04:37 UTC |
+
+`archive-openmeteo` без входове взима `budget` = 7 500 повиквания (виж [openmeteo_archive.md](openmeteo_archive.md)). Две пускания в един ден не развалят нищо, само изразходват още 7 500 от 10 000-те безплатни повиквания на Open-Meteo за деня.
+
 ## Наблюдение: да разберем, ако данните спрат
 
 Две независими нива (от одита на етап 1, 2026-11-25).

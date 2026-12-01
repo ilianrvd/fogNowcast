@@ -2,9 +2,8 @@ name: archive-openmeteo
 # Open-Meteo model forecasts at the airports, branch archive-openmeteo (docs/openmeteo_archive.md).
 # Daily: tops up the current month, then continues the backfill until the call budget (default 7500 of the
 # 10 000 free calls a day, at most 4000 an hour). Manual: same, with another budget, or a dry run.
+# Started daily by cron-job.org via workflow_dispatch (docs/ops_cron.md); GitHub's own schedule was hours late or skipped.
 on:
-  schedule:
-    - cron: "37 4 * * *"
   workflow_dispatch:
     inputs:
       budget:
