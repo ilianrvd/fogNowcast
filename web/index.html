@@ -19,6 +19,7 @@
   header, footer { padding:8px 14px; }
   header { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; border-bottom:1px solid var(--line); }
   header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .lang { margin-left:auto; }
   #fresh { font-variant-numeric:tabular-nums; }
   #fresh .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:middle; }
   .muted { color:var(--muted); }
@@ -50,40 +51,108 @@
 </head>
 <body>
 <header>
-  <h1>fogNowcast — станции на НТУ и летища</h1>
-  <span id="fresh" class="muted">зареждане…</span>
+  <h1 data-t="title">fogNowcast — станции на НТУ и летища</h1>
+  <span id="fresh" class="muted" data-t="loading">зареждане…</span>
   <span id="warn" style="color:var(--bad)" role="status"></span>
-  <span class="muted">Прогнозата е некалибрирана: модел + затихваща корекция от наблюдението; вероятност за мъгла няма.</span>
+  <span class="muted" data-t="uncal">Прогнозата е некалибрирана: модел + затихваща корекция от наблюдението; вероятност за мъгла няма.</span>
+  <span class="lang muted"><a href="?lang=bg">БГ</a> · <a href="?lang=en">EN</a></span>
 </header>
 <div id="timebar">
-  <span><button id="mObs" aria-pressed="true">Наблюдения</button> <button id="mFc" aria-pressed="false" disabled>Прогноза</button></span>
-  <span id="slider" hidden><input id="lead" type="range" min="0" max="6" step="1" value="0" aria-label="Час на прогнозата"> <b id="leadLabel"></b>
-    <label><input id="showPoly" type="checkbox" checked> площи</label></span>
+  <span><button id="mObs" aria-pressed="true" data-t="obs">Наблюдения</button> <button id="mFc" aria-pressed="false" disabled data-t="fc">Прогноза</button></span>
+  <span id="slider" hidden><input id="lead" type="range" min="0" max="6" step="1" value="0" aria-label="Час на прогнозата" data-t-aria="leadAria"> <b id="leadLabel"></b>
+    <label><input id="showPoly" type="checkbox" checked> <span data-t="areas">площи</span></label></span>
   <span id="fogInfo" class="muted"></span>
 </div>
 <main>
-  <div id="map" role="region" aria-label="Карта на станциите"></div>
+  <div id="map" role="region" aria-label="Карта на станциите" data-t-aria="mapAria"></div>
   <aside id="panel">
-    <h2>Изберете станция</h2>
-    <p class="muted">Цветът е дефицитът до насищане: <i>t − td</i> над 0 °C и <i>t</i> минус точката на скреж под 0 °C (под нулата мъглата се образува при насищане спрямо лед, при <i>rh</i> под 100 %). Малкият дефицит не означава мъгла: срещу METAR на летищата насищането на близка станция дава много фалшиви тревоги.</p>
-    <p class="muted">Прогноза: цветът е дефицитът на коригираните t и td за избрания час. Плътен кръг: има прясно наблюдение; блед: само модел. Кръг с дебела рамка: летище (METAR). Дефицитът не е вероятност за мъгла.</p>
-    <p class="muted">Площи: коригирано поле от модела и всички станции (лилаво ≤ 0,5 °C, условия за мъгла; синьо 0,5–1 °C, близо до насищане), само в спокоен режим: вятър ≤ 4,9 kt и ниска облачност под BKN. Извън площите условия за мъгла няма или режимът е динамичен.</p>
-    <p class="muted">Сиво: станцията е изключена от проверката на качеството (например моделна температура или заседнал сензор).</p>
+    <h2 data-t="pick">Изберете станция</h2>
+    <p class="muted" data-t="help1">Цветът е дефицитът до насищане: <i>t − td</i> над 0 °C и <i>t</i> минус точката на скреж под 0 °C (под нулата мъглата се образува при насищане спрямо лед, при <i>rh</i> под 100 %). Малкият дефицит не означава мъгла: срещу METAR на летищата насищането на близка станция дава много фалшиви тревоги.</p>
+    <p class="muted" data-t="help2">Прогноза: цветът е дефицитът на коригираните t и td за избрания час. Плътен кръг: има прясно наблюдение; блед: само модел. Кръг с дебела рамка: летище (METAR). Дефицитът не е вероятност за мъгла.</p>
+    <p class="muted" data-t="help3">Площи: коригирано поле от модела и всички станции (лилаво ≤ 0,5 °C, условия за мъгла; синьо 0,5–1 °C, близо до насищане), само в спокоен режим: вятър ≤ 4,9 kt и ниска облачност под BKN. Извън площите условия за мъгла няма или режимът е динамичен.</p>
+    <p class="muted" data-t="help4">Сиво: станцията е изключена от проверката на качеството (например моделна температура или заседнал сензор).</p>
   </aside>
 </main>
 <footer class="muted">
-  Данни: Национално тол управление (bgtoll.bg), лиценз <a href="https://creativecommons.org/licenses/by/4.0/deed.bg">CC BY 4.0</a>; вятърът е в kt, часовете в UTC.
-  Личен проект, не е официален продукт на сертифициран доставчик. Не за оперативна употреба.
-  Контакт: Илиан Манафов, ilianm@mail.bg · <a href="https://github.com/ilianrvd/fogNowcast">github.com/ilianrvd/fogNowcast</a>
+  <span data-t="footData">Данни: Национално тол управление (bgtoll.bg), лиценз <a href="https://creativecommons.org/licenses/by/4.0/deed.bg">CC BY 4.0</a>; вятърът е в kt, часовете в UTC.</span>
+  <span data-t="disclaimer">Личен проект, не е официален продукт на сертифициран доставчик. Не за оперативна употреба.</span>
+  <span data-t="contact">Контакт:</span> Илиан Манафов, ilianm@mail.bg · <a href="https://github.com/ilianrvd/fogNowcast">github.com/ilianrvd/fogNowcast</a>
 </footer>
 <script>
 "use strict";
-const EMBED = new URLSearchParams(location.search).get("embed") === "1";
+const Q = new URLSearchParams(location.search);
+const EMBED = Q.get("embed") === "1";
 if (EMBED) document.body.classList.add("embed");
+// Language: ?lang= (the portal passes it to the frame), else the portal's choice (same origin), else Bulgarian.
+const LANG = (() => {
+  let l = Q.get("lang");
+  if (l !== "bg" && l !== "en") { try { l = localStorage.getItem("portal.lang"); } catch (e) { /* private mode */ } }
+  return l === "en" ? "en" : "bg";
+})();
+const I18N = {
+  bg: {},   // Bulgarian is the text in the markup and the fallback below
+  en: {
+    title: "fogNowcast — road weather stations (NTU) and airports",
+    loading: "loading…",
+    uncal: "The forecast is uncalibrated: model + decaying correction from the observation; no fog probability.",
+    obs: "Observations", fc: "Forecast", leadAria: "Forecast hour", areas: "areas", mapAria: "Station map",
+    pick: "Select a station",
+    help1: "Colour is the saturation deficit: <i>t − td</i> above 0 °C and <i>t</i> minus the frost point below 0 °C (below zero fog forms at saturation over ice, with <i>rh</i> under 100 %). A small deficit does not mean fog: checked against the airport METARs, saturation at a nearby station gives many false alarms.",
+    help2: "Forecast: colour is the deficit of the corrected t and td for the selected hour. Solid circle: a recent observation is available; faded: model only. Circle with a thick border: airport (METAR). The deficit is not a fog probability.",
+    help3: "Areas: corrected field from the model and all stations (purple ≤ 0.5 °C, fog conditions; blue 0.5–1 °C, near saturation), only in a calm regime: wind ≤ 4.9 kt and low cloud below BKN. Outside the areas there are no fog conditions or the regime is dynamic.",
+    help4: "Grey: the station is excluded by the quality control (for example model temperature or a stuck sensor).",
+    footData: 'Data: National Toll Administration (bgtoll.bg), licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; wind in kt, times in UTC.',
+    disclaimer: "Personal project, not an official product of a certified provider. Not for operational use.",
+    contact: "Contact:",
+    saturated: "(saturated)", legendTitle: "Saturation deficit", legendExcl: "excluded / no data",
+    dataFrom: "Data from", updated: "updated", ago: "min ago", stations: "stations",
+    no24h: "Not enough data for 24 h.", sparkAria: "Temperature and dew point, 24 h",
+    temp: "Temperature", dewpoint: "Dew point", rh: "Humidity", deficit: "Saturation deficit", vsIce: "(over ice)",
+    surface: "Road surface", wind: "Wind", pressure: "Pressure", elevNone: "elevation —", agoPre: "", agoPost: "min ago",
+    excluded: "Excluded by the quality control.", last24: "Last 24 h", airport: "airport",
+    corrFrom: "correction from", ntu: "NTU", modelOnly: "model only (no recent observation)",
+    fcTitle: "Forecast (uncalibrated)", model: "model", point: "point", defShort: "def. °C", corr: "correction",
+    fcNote: "Wind in kt, times in UTC. The correction is the weight of the observation: it decreases with lead time.",
+    tipDef: "deficit", tipModelOnly: " (model only)", noFc: "no forecast", h: "h",
+    fcInfo: "Forecast: model", fcUpdated: "UTC, updated", modelOld: "the model is old", fcNone: "The forecast is not available yet.",
+    cannotUpdate: "Cannot update", oldShown: "the old data are shown.", cannotLoad: "The data cannot be loaded",
+    flags: {late: "late record", model_fallback: "model temperature (NTU)", fallback_unknown: "unknown whether model",
+      t_frozen: "stuck temperature", rh_constant: "humidity unchanged 6 h", surface_missing: "no road surface",
+      surface_suspect: "suspect road surface", wind_zero_both: "wind 0/0 (unclear)", rh_missing: "no humidity",
+      t_missing: "no temperature", pressure_missing: "no pressure", rh_clipped: "rh > 100 % (clipped)"},
+  },
+};
+Object.assign(I18N.bg, {
+  saturated: "(наситен)", legendTitle: "Дефицит до насищане", legendExcl: "изключена / без данни",
+  dataFrom: "Данни от", updated: "обновено преди", ago: "мин", stations: "станции",
+  no24h: "Няма достатъчно данни за 24 ч.", sparkAria: "Температура и роса за 24 ч",
+  temp: "Температура", dewpoint: "Точка на оросяване", rh: "Влажност", deficit: "Дефицит до насищане", vsIce: "(спрямо лед)",
+  surface: "Настилка", wind: "Вятър", pressure: "Налягане", elevNone: "височина —", agoPre: "преди", agoPost: "мин",
+  excluded: "Изключена от проверката на качеството.", last24: "Последните 24 ч", airport: "летище",
+  corrFrom: "корекция от", ntu: "НТУ", modelOnly: "само модел (без прясно наблюдение)",
+  fcTitle: "Прогноза (некалибрирана)", model: "модел", point: "точка", defShort: "деф. °C", corr: "корекция",
+  fcNote: "Вятърът е в kt, часовете в UTC. Корекцията е тежестта на наблюдението: намалява със срока.",
+  tipDef: "дефицит", tipModelOnly: " (само модел)", noFc: "няма прогноза", h: "ч",
+  fcInfo: "Прогноза: модел", fcUpdated: "UTC, обновена преди", modelOld: "моделът е стар", fcNone: "Прогнозата още не е налична.",
+  cannotUpdate: "Не може да се обнови", oldShown: "показани са старите данни.", cannotLoad: "Данните не могат да се заредят",
+  flags: {late: "закъснял запис", model_fallback: "моделна температура (НТУ)", fallback_unknown: "неизвестно дали е моделна",
+    t_frozen: "заседнала температура", rh_constant: "непроменена влажност 6 ч", surface_missing: "без настилка",
+    surface_suspect: "съмнителна настилка", wind_zero_both: "вятър 0/0 (неясно)", rh_missing: "без влажност",
+    t_missing: "без температура", pressure_missing: "без налягане", rh_clipped: "rh > 100 % (отрязано)"},
+});
+const T = k => I18N[LANG][k] ?? I18N.bg[k] ?? k;
+document.documentElement.lang = LANG;
+if (LANG !== "bg") {   // the markup already holds the Bulgarian text
+  document.title = T("title");
+  document.querySelectorAll("[data-t]").forEach(n => { n.innerHTML = T(n.dataset.t); });
+  document.querySelectorAll("[data-t-aria]").forEach(n => n.setAttribute("aria-label", T(n.dataset.tAria)));
+}
+const DEC = LANG === "bg" ? "," : ".";
+const num = v => String(v).replace(".", DEC);
 const CADENCE = 15;
 const BINS = [  // saturation deficit, °C
-  {max: 0.5, color: "#6a1b9a", label: "≤ 0,5 °C (наситен)"},
-  {max: 1,   color: "#3949ab", label: "0,5–1 °C"},
+  {max: 0.5, color: "#6a1b9a", label: `≤ ${num(0.5)} °C ${T("saturated")}`},
+  {max: 1,   color: "#3949ab", label: `${num(0.5)}–1 °C`},
   {max: 2,   color: "#1e88e5", label: "1–2 °C"},
   {max: 4,   color: "#80cbc4", label: "2–4 °C"},
   {max: 1e9, color: "#e0d9b8", label: "> 4 °C"},
@@ -100,14 +169,11 @@ function satDeficit(t, td) {
   return Math.max(0, t - tf);
 }
 const colorFor = d => d == null ? EXCLUDED : BINS.find(b => d <= b.max).color;
-const fmt = (v, n = 1, u = "") => v == null ? "—" : v.toFixed(n).replace(".", ",") + u;
+const fmt = (v, n = 1, u = "") => v == null ? "—" : v.toFixed(n).replace(".", DEC) + u;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ageMin = iso => iso ? Math.round((Date.now() - Date.parse(iso)) / 60000) : null;
 const hhmm = iso => iso ? iso.slice(11, 16) + " UTC" : "—";
-const FLAG_BG = {late: "закъснял запис", model_fallback: "моделна температура (НТУ)", fallback_unknown: "неизвестно дали е моделна",
-  t_frozen: "заседнала температура", rh_constant: "непроменена влажност 6 ч", surface_missing: "без настилка",
-  surface_suspect: "съмнителна настилка", wind_zero_both: "вятър 0/0 (неясно)", rh_missing: "без влажност",
-  t_missing: "без температура", pressure_missing: "без налягане", rh_clipped: "rh > 100 % (отрязано)"};
+const FLAGS = T("flags");
 
 const map = L.map("map", {zoomSnap: 0.5}).setView([42.75, 25.4], 7);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -115,8 +181,8 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 const legend = L.control({position: "bottomleft"});
 legend.onAdd = () => {
   const d = L.DomUtil.create("div", "legend");
-  d.innerHTML = "<b>Дефицит до насищане</b><br>" + BINS.map(b => `<i style="background:${b.color}"></i>${b.label}`).join("<br>")
-    + `<br><i style="background:${EXCLUDED}"></i>изключена / без данни`;
+  d.innerHTML = `<b>${T("legendTitle")}</b><br>` + BINS.map(b => `<i style="background:${b.color}"></i>${b.label}`).join("<br>")
+    + `<br><i style="background:${EXCLUDED}"></i>${T("legendExcl")}`;
   return d;
 };
 legend.addTo(map);
@@ -143,15 +209,15 @@ function showFresh(manifest, latest) {
   const a = ageMin(gen);
   const cls = a == null ? "bad" : a <= CADENCE + 15 ? "ok" : a <= 2 * CADENCE + 15 ? "warn" : "bad";
   el.className = "";
-  el.innerHTML = `<span class="dot" style="background:var(--${cls})"></span>Данни от ${hhmm(latest.obs_time_latest)}`
-    + ` · обновено преди ${a} мин · ${latest.stations.length} станции`;
+  el.innerHTML = `<span class="dot" style="background:var(--${cls})"></span>${T("dataFrom")} ${hhmm(latest.obs_time_latest)}`
+    + ` · ${T("updated")} ${a} ${T("ago")} · ${latest.stations.length} ${T("stations")}`;
 }
 
 function sparkline(id) {
   if (!recent) return "";
   const it = recent.columns.indexOf("t"), itd = recent.columns.indexOf("td");
   const rows = recent.rows.filter(r => r[1] === id && r[it] != null);
-  if (rows.length < 2) return "<p class='muted'>Няма достатъчно данни за 24 ч.</p>";
+  if (rows.length < 2) return `<p class='muted'>${T("no24h")}</p>`;
   const W = 300, H = 120, P = 22;
   const xs = rows.map(r => Date.parse(r[0])), x0 = Math.min(...xs), x1 = Math.max(...xs);
   const vals = rows.flatMap(r => [r[it], r[itd]]).filter(v => v != null);
@@ -160,48 +226,48 @@ function sparkline(id) {
   const Y = v => H - 14 - (H - 24) * (v - y0) / (y1 - y0);
   const path = col => rows.filter(r => r[col] != null).map((r, i) => (i ? "L" : "M") + X(Date.parse(r[0])).toFixed(1) + "," + Y(r[col]).toFixed(1)).join("");
   const zero = (y0 < 0 && y1 > 0) ? `<line x1="${P}" x2="${W - 4}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="3 3"/>` : "";
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Температура и роса за 24 ч">
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${T("sparkAria")}">
     ${zero}<path d="${path(it)}" fill="none" stroke="#c62828" stroke-width="1.6"/>
     <path d="${path(itd)}" fill="none" stroke="#1e88e5" stroke-width="1.6"/>
     <text x="2" y="${Y(y1) + 8}">${y1}°</text><text x="2" y="${Y(y0)}">${y0}°</text>
     <text x="${P}" y="${H - 2}">${hhmm(rows[0][0])}</text><text x="${W - 60}" y="${H - 2}">${hhmm(rows[rows.length - 1][0])}</text>
-  </svg><p class="muted" style="margin:2px 0 0"><span style="color:#c62828">■</span> температура · <span style="color:#1e88e5">■</span> точка на оросяване</p>`;
+  </svg><p class="muted" style="margin:2px 0 0"><span style="color:#c62828">■</span> ${T("temp").toLowerCase()} · <span style="color:#1e88e5">■</span> ${T("dewpoint").toLowerCase()}</p>`;
 }
 
 function forecastTable(fp) {
   if (!fp) return "";
   const rows = fp.series.map(r => `<tr class="${r.lead_h === lead && mode === "fc" ? "sel" : ""}"><td>${r.valid.slice(11, 16)}</td>`
     + `<td>${fmt(r.t, 1)}</td><td>${fmt(r.td, 1)}</td><td>${fmt(r.deficit, 1)}</td><td>${r.wind_kt == null ? "—" : r.wind_kt}</td><td>${r.corr_weight} %</td></tr>`).join("");
-  const src = fp.obs_source ? `корекция от ${fp.obs_source === "metar" ? "METAR" : "НТУ"} ${hhmm(fp.obs_time)}` : "само модел (без прясно наблюдение)";
-  return `<h2 style="margin-top:12px">Прогноза (некалибрирана)</h2>
-    <div class="muted">${src}${fp.model_elev_m != null && fp.elev_m != null ? ` · модел ${Math.round(fp.model_elev_m)} m, точка ${fp.elev_m} m` : ""}</div>
-    <table class="fc"><tr><th>UTC</th><th>t °C</th><th>td °C</th><th>деф. °C</th><th>kt</th><th>корекция</th></tr>${rows}</table>
-    <p class="muted" style="margin:2px 0 0">Вятърът е в kt, часовете в UTC. Корекцията е тежестта на наблюдението: намалява със срока.</p>`;
+  const src = fp.obs_source ? `${T("corrFrom")} ${fp.obs_source === "metar" ? "METAR" : T("ntu")} ${hhmm(fp.obs_time)}` : T("modelOnly");
+  return `<h2 style="margin-top:12px">${T("fcTitle")}</h2>
+    <div class="muted">${src}${fp.model_elev_m != null && fp.elev_m != null ? ` · ${T("model")} ${Math.round(fp.model_elev_m)} m, ${T("point")} ${fp.elev_m} m` : ""}</div>
+    <table class="fc"><tr><th>UTC</th><th>t °C</th><th>td °C</th><th>${T("defShort")}</th><th>kt</th><th>${T("corr")}</th></tr>${rows}</table>
+    <p class="muted" style="margin:2px 0 0">${T("fcNote")}</p>`;
 }
 
 function showStation(s, d, fp) {
   selected = s ? s.id : (fp && fp.id);
   if (!s) {
-    document.getElementById("panel").innerHTML = `<h2>${esc(fp.name)}</h2><div class="muted">${esc(fp.id)} · летище${fp.elev_m != null ? " · " + fp.elev_m + " m" : ""}</div>${forecastTable(fp)}`;
+    document.getElementById("panel").innerHTML = `<h2>${esc(fp.name)}</h2><div class="muted">${esc(fp.id)} · ${T("airport")}${fp.elev_m != null ? " · " + fp.elev_m + " m" : ""}</div>${forecastTable(fp)}`;
     return;
   }
-  const flags = (s.qc.flags || []).map(f => `<span class="flag">${esc(FLAG_BG[f] || f)}</span>`).join("");
+  const flags = (s.qc.flags || []).map(f => `<span class="flag">${esc(FLAGS[f] || f)}</span>`).join("");
   document.getElementById("panel").innerHTML = `
     <h2>${esc(s.name)}</h2>
-    <div class="muted">${esc(s.id)} · ${s.elev_m != null ? s.elev_m + " m" : "височина —"} · ${hhmm(s.time)} (преди ${s.age_min} мин)</div>
+    <div class="muted">${esc(s.id)} · ${s.elev_m != null ? s.elev_m + " m" : T("elevNone")} · ${hhmm(s.time)} (${[T("agoPre"), s.age_min, T("agoPost")].filter(Boolean).join(" ")})</div>
     <table class="kv">
-      <tr><td>Температура</td><td>${fmt(s.t, 1, " °C")}</td></tr>
-      <tr><td>Точка на оросяване</td><td>${fmt(s.td, 1, " °C")}</td></tr>
-      <tr><td>Влажност</td><td>${fmt(s.rh, 0, " %")}</td></tr>
-      <tr><td>Дефицит до насищане</td><td>${fmt(d, 1, " °C")}${s.t != null && s.t < 0 ? " (спрямо лед)" : ""}</td></tr>
-      <tr><td>Настилка</td><td>${fmt(s.t_surface, 1, " °C")}</td></tr>
-      <tr><td>Вятър</td><td>${s.wind_kt == null ? "—" : fmt(s.wind_kt, 0, " kt") + (s.wind_dir != null ? " / " + Math.round(s.wind_dir) + "°" : "")}</td></tr>
-      <tr><td>Налягане</td><td>${fmt(s.pressure_hpa, 1, " hPa")}</td></tr>
+      <tr><td>${T("temp")}</td><td>${fmt(s.t, 1, " °C")}</td></tr>
+      <tr><td>${T("dewpoint")}</td><td>${fmt(s.td, 1, " °C")}</td></tr>
+      <tr><td>${T("rh")}</td><td>${fmt(s.rh, 0, " %")}</td></tr>
+      <tr><td>${T("deficit")}</td><td>${fmt(d, 1, " °C")}${s.t != null && s.t < 0 ? " " + T("vsIce") : ""}</td></tr>
+      <tr><td>${T("surface")}</td><td>${fmt(s.t_surface, 1, " °C")}</td></tr>
+      <tr><td>${T("wind")}</td><td>${s.wind_kt == null ? "—" : fmt(s.wind_kt, 0, " kt") + (s.wind_dir != null ? " / " + Math.round(s.wind_dir) + "°" : "")}</td></tr>
+      <tr><td>${T("pressure")}</td><td>${fmt(s.pressure_hpa, 1, " hPa")}</td></tr>
     </table>
-    ${s.qc.excluded ? "<p><b>Изключена от проверката на качеството.</b></p>" : ""}
+    ${s.qc.excluded ? `<p><b>${T("excluded")}</b></p>` : ""}
     <div>${flags}</div>
     ${forecastTable(fp)}
-    <h2 style="margin-top:12px">Последните 24 ч</h2>
+    <h2 style="margin-top:12px">${T("last24")}</h2>
     ${sparkline(s.id)}`;
 }
 
@@ -211,12 +277,12 @@ function styleFor(id) {
     const r = rowAt(fp, lead);
     const hasObs = !!(fp && fp.obs_source && r && r.corr_weight > 0);
     return {fill: r ? colorFor(r.deficit) : EXCLUDED, opacity: hasObs ? 0.95 : 0.45, tip: r
-      ? `${esc(m.name)}: ${fmt(r.t, 1, " °C")}, дефицит ${fmt(r.deficit, 1, " °C")}, ${r.wind_kt ?? "—"} kt${hasObs ? "" : " (само модел)"}`
-      : `${esc(m.name)}: няма прогноза`};
+      ? `${esc(m.name)}: ${fmt(r.t, 1, " °C")}, ${T("tipDef")} ${fmt(r.deficit, 1, " °C")}, ${r.wind_kt ?? "—"} kt${hasObs ? "" : T("tipModelOnly")}`
+      : `${esc(m.name)}: ${T("noFc")}`};
   }
   const s = m.station;
   const d = s && !s.qc.excluded ? satDeficit(s.t, s.td) : null;
-  return {fill: colorFor(d), opacity: 0.9, tip: s ? `${esc(s.name)}: ${fmt(s.t, 1, " °C")}, дефицит ${fmt(d, 1, " °C")}` : esc(m.name)};
+  return {fill: colorFor(d), opacity: 0.9, tip: s ? `${esc(s.name)}: ${fmt(s.t, 1, " °C")}, ${T("tipDef")} ${fmt(d, 1, " °C")}` : esc(m.name)};
 }
 
 function render() {
@@ -226,7 +292,7 @@ function render() {
   document.getElementById("slider").hidden = !fc;
   if (fc && fog) {
     const t = new Date(Date.parse(fog.t0) + lead * 3600000).toISOString();
-    document.getElementById("leadLabel").textContent = `${t.slice(11, 16)} UTC (+${lead} ч)`;
+    document.getElementById("leadLabel").textContent = `${t.slice(11, 16)} UTC (+${lead} ${T("h")})`;
   }
   polyLayer.clearLayers();
   if (fc && polyDoc && document.getElementById("showPoly").checked) {
@@ -253,8 +319,8 @@ function showFog(fogDoc) {
   const a = ageMin(fogDoc.generated_at), inp = fogDoc.inputs || {};
   const cls = a == null ? "bad" : a <= CADENCE + 15 ? "ok" : a <= 2 * CADENCE + 15 ? "warn" : "bad";
   el.innerHTML = `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--${cls})"></span>`
-    + `Прогноза: модел ${esc(((fogDoc.run && fogDoc.run.icon_eu) || "").slice(5, 16).replace("T", " "))} UTC, обновена преди ${a} мин`
-    + (inp.model_age_min != null && inp.model_age_min > 12 * 60 ? ` · <b>моделът е стар (${Math.round(inp.model_age_min / 60)} ч)</b>` : "");
+    + `${T("fcInfo")} ${esc(((fogDoc.run && fogDoc.run.icon_eu) || "").slice(5, 16).replace("T", " "))} ${T("fcUpdated")} ${a} ${T("ago")}`
+    + (inp.model_age_min != null && inp.model_age_min > 12 * 60 ? ` · <b>${T("modelOld")} (${Math.round(inp.model_age_min / 60)} ${T("h")})</b>` : "");
 }
 
 function openMarker(id) {
@@ -308,14 +374,14 @@ async function loadAll() {
       if (id.indexOf("NTU:") === 0 && !seen.has(id)) { map.removeLayer(m.marker); markers.delete(id); }
     }
     document.getElementById("mFc").disabled = !fog && !polyDoc;
-    if (!fog) document.getElementById("fogInfo").textContent = "Прогнозата още не е налична.";
+    if (!fog) document.getElementById("fogInfo").textContent = T("fcNone");
     lastLoad = Date.now();
     document.getElementById("warn").textContent = "";
     showAges();
     render();
   } catch (e) {
-    document.getElementById("warn").textContent = latestDoc ? "Не може да се обнови (" + e.message + "); показани са старите данни." : "";
-    if (!latestDoc) document.getElementById("fresh").innerHTML = `<span class="dot" style="background:var(--bad)"></span>Данните не могат да се заредят (${esc(e.message)})`;
+    document.getElementById("warn").textContent = latestDoc ? T("cannotUpdate") + " (" + e.message + "); " + T("oldShown") : "";
+    if (!latestDoc) document.getElementById("fresh").innerHTML = `<span class="dot" style="background:var(--bad)"></span>${T("cannotLoad")} (${esc(e.message)})`;
     else showAges();
   } finally {
     loading = false;
