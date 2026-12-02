@@ -27,6 +27,18 @@ BACKGROUND_W = 0.1               # weight of "no correction": far from stations 
 MAX_OBS_AGE_MIN = 90
 MAX_RESIDUAL = {"t": 8.0, "td": 8.0, "ws": 15.0}
 DYNAMIC = {"ws_kt": 4.9, "clcl_pct": 62.5}  # wind above 4.9 kt or BKN low cloud: no fog conditions
+# TEMPORARY (2026-12-02, until the 0-6 h part is rewritten with a new combined method, docs/fog_polygons.md):
+# near an airport the cloud part of the regime comes from its METAR (BKN/OVC base below 5000 ft; VV and fog do
+# not count), because ICON shows the fog itself as low cloud (check 25.11-02.12: model cloud lost 38 of 63 fog
+# hours at LBSF; METAR ceiling kept 58 with the same number of false alarms). Elsewhere: model low cloud.
+METAR_CEIL_FT = 5000
+AIRPORT_REGIME_MIN_W = 0.3       # sum of airport weights (same distance/height weights as the residuals)
+# An NTU station next to an airport (<= 5 km, |dz| <= 100 m) does not compete with the METAR: while the METAR is
+# fresh the airport value is METAR + the station's change since the METAR time (15-min steps, tenths of a degree);
+# without a fresh METAR the station is used as an ordinary one, minus its mean offset to the METAR
+# (NTU:21 Chepintsi vs LBSF at 18 UTC, Feb-Nov 2026: +0.9 C in t, +0.6 C in td; a hypothesis for the night).
+COMPANION_KM, COMPANION_DZ_M = 5.0, 100.0
+COMPANION_OFFSET = {"NTU:21": {"t": 0.9, "td": 0.6}}
 EARTH_KM = 6371.0
 
 
@@ -47,8 +59,46 @@ def sat_deficit(t, td):
     return np.maximum(0.0, t - np.where(t < 0, tf, td))
 
 
-def observations(ntu, metar, airports, now):
-    """[{id, lat, lon, elev, time, t, td, ws}] fresh and not excluded by QC."""
+def _km(a_lat, a_lon, b_lat, b_lon):
+    la1, lo1, la2, lo2 = map(math.radians, (a_lat, a_lon, b_lat, b_lon))
+    return EARTH_KM * math.hypot((lo2 - lo1) * math.cos((la1 + la2) / 2), la2 - la1)
+
+
+def companions(ntu, airports):
+    """{airport: station id} for an NTU station next to the airport."""
+    out = {}
+    for icao, a in airports.items():
+        best = None
+        for s in (ntu or {}).get("stations", []):
+            if s.get("elev_m") is None:
+                continue
+            d = _km(a["lat"], a["lon"], s["lat"], s["lon"])
+            if d <= COMPANION_KM and abs(s["elev_m"] - a["elev_m"]) <= COMPANION_DZ_M and (best is None or d < best[0]):
+                best = (d, s["id"])
+        if best:
+            out[icao] = best[1]
+    return out
+
+
+def _recent_at(recent, sid, when, tol_min=10):
+    """t, td of station sid in ntu_recent.json closest to when (within tol_min); None if none."""
+    if not recent:
+        return None
+    cols = recent["columns"]
+    it, ii, iT, iD = cols.index("time"), cols.index("id"), cols.index("t"), cols.index("td")
+    best = None
+    for r in recent["rows"]:
+        if r[ii] != sid or r[iT] is None or r[iD] is None:
+            continue
+        dmin = abs((parse_time(r[it]) - when).total_seconds()) / 60.0
+        if dmin <= tol_min and (best is None or dmin < best[0]):
+            best = (dmin, r[iT], r[iD])
+    return None if best is None else {"t": best[1], "td": best[2]}
+
+
+def observations(ntu, metar, airports, now, recent=None):
+    """[{id, lat, lon, elev, time, t, td, ws}] fresh and not excluded by QC; METAR entries also carry
+    "airport" and "ceil_ft". The NTU station next to an airport is merged into the airport (see COMPANION_*)."""
     out = []
     for s in (ntu or {}).get("stations", []):
         if s.get("qc", {}).get("excluded") or not s.get("time") or s.get("elev_m") is None:
@@ -62,9 +112,27 @@ def observations(ntu, metar, airports, now):
             if r["id"] not in latest or tm > latest[r["id"]]["time"]:
                 a = airports[r["id"]]
                 latest[r["id"]] = {"id": r["id"], "lat": a["lat"], "lon": a["lon"], "elev": float(a["elev_m"]),
-                                   "time": tm, "t": r.get("t"), "td": r.get("td"), "ws": r.get("wind_kt")}
+                                   "time": tm, "t": r.get("t"), "td": r.get("td"), "ws": r.get("wind_kt"),
+                                   "airport": True, "ceil_ft": r.get("cloud_base_ft")}
+    fresh = lambda o: (now - o["time"]).total_seconds() / 60.0 <= MAX_OBS_AGE_MIN
+    by_id = {o["id"]: o for o in out}
+    for icao, sid in companions(ntu, airports).items():
+        st, m = by_id.get(sid), latest.get(icao)
+        if st is None:
+            continue
+        if m is not None and fresh(m):
+            out.remove(st)                                     # the airport speaks for this place
+            then = _recent_at(recent, sid, m["time"])
+            if then and None not in (st["t"], st["td"], m["t"], m["td"]) and st["time"] > m["time"]:
+                m.update(t=m["t"] + st["t"] - then["t"], td=m["td"] + st["td"] - then["td"], time=st["time"],
+                         tendency_from=sid)
+        else:
+            off = COMPANION_OFFSET.get(sid, {})
+            for v in ("t", "td"):
+                if st.get(v) is not None:
+                    st[v] -= off.get(v, 0.0)
     out += latest.values()
-    return [o for o in out if (now - o["time"]).total_seconds() / 60.0 <= MAX_OBS_AGE_MIN]
+    return [o for o in out if fresh(o)]
 
 
 def _field_at(fields, var, k, lat, lon):
@@ -162,10 +230,29 @@ def leave_one_out(fields, stations, now):
     return out
 
 
+def metar_cloud(fields, stations):
+    """(share of METAR low ceilings, airport weight) on the grid; the share counts only where weight >= AIRPORT_REGIME_MIN_W."""
+    import numpy as np
+    lon2d, lat2d = np.meshgrid(fields["lon"], fields["lat"])
+    num = np.zeros(lat2d.shape)
+    den = np.zeros(lat2d.shape)
+    for st in stations:
+        if not st.get("airport"):
+            continue
+        w = _weights(lat2d, lon2d, fields["hsurf"], st)
+        low = 1.0 if (st.get("ceil_ft") is not None and st["ceil_ft"] < METAR_CEIL_FT) else 0.0
+        num += w * low
+        den += w
+    share = np.divide(num, den, out=np.zeros_like(num), where=den > 0)
+    return share, den
+
+
 def corrected_fields(fields, stations, now, t0):
     """{lead: {"deficit", "dynamic"}} on the model grid."""
     import numpy as np
     res = {v: spread(fields, stations, v, now) for v in TAU_H}
+    m_share, m_w = metar_cloud(fields, stations)
+    near = m_w >= AIRPORT_REGIME_MIN_W
     out = {}
     for lead in range(HORIZON_H + 1):
         valid = t0 + timedelta(hours=lead)
@@ -177,7 +264,8 @@ def corrected_fields(fields, stations, now, t0):
         t = fields["t2m"][k] + res["t"] * dec["t"]
         td = np.minimum(fields["td2m"][k] + res["td"] * dec["td"], t)
         ws = np.maximum(0.0, np.hypot(fields["u10"][k], fields["v10"][k]) + res["ws"] * dec["ws"])
-        dyn = (ws > DYNAMIC["ws_kt"]) | (fields["clcl"][k] >= DYNAMIC["clcl_pct"])
+        cloud = np.where(near, m_share >= 0.5, fields["clcl"][k] >= DYNAMIC["clcl_pct"])
+        dyn = (ws > DYNAMIC["ws_kt"]) | cloud
         out[lead] = {"valid": valid, "deficit": sat_deficit(t, td), "dynamic": dyn}
     return out
 
@@ -205,10 +293,10 @@ def polygons(lat, lon, deficit, dynamic):
     return feats
 
 
-def build(fields, ntu, metar, airports, now=None):
+def build(fields, ntu, metar, airports, now=None, recent=None):
     now = now or datetime.now(timezone.utc)
     t0 = now.replace(minute=0, second=0, microsecond=0)
-    obs = observations(ntu, metar, airports, now)
+    obs = observations(ntu, metar, airports, now, recent)
     stations = residuals(fields, obs)
     cf = corrected_fields(fields, stations, now, t0)
     features = []
@@ -220,7 +308,7 @@ def build(fields, ntu, metar, airports, now=None):
     return {"type": "FeatureCollection", "schema": SCHEMA, "generated_at": iso(now), "source": SOURCE,
             "run": {"icon_eu": run}, "cadence_min": CADENCE_MIN, "t0": iso(t0), "calibrated": False,
             "classes": [{"class": n, "deficit_max_c": v} for n, v in CLASSES],
-            "dynamic_regime": DYNAMIC, "spread": {"km": SPREAD_KM, "dz_m": SPREAD_DZ_M, "background_w": BACKGROUND_W},
+            "dynamic_regime": dict(DYNAMIC, metar_ceil_ft=METAR_CEIL_FT, airport_regime_min_w=AIRPORT_REGIME_MIN_W), "spread": {"km": SPREAD_KM, "dz_m": SPREAD_DZ_M, "background_w": BACKGROUND_W},
             "tau_h": TAU_H, "leads_h": sorted(cf),
             "inputs": {"model_age_min": round((now - parse_time(run)).total_seconds() / 60),
                        "stations_used": len(stations)},
@@ -251,13 +339,15 @@ def main(argv=None):
     ap.add_argument("--meta", required=True)
     ap.add_argument("--ntu", required=True)
     ap.add_argument("--metar")
+    ap.add_argument("--ntu-recent", help="ntu_recent.json: the airport's NTU neighbour as tendency since the METAR")
     ap.add_argument("--points", default="static/points.json")
     ap.add_argument("--out", required=True)
     ap.add_argument("--manifest")
     a = ap.parse_args(argv)
     load = lambda p: json.load(open(p, encoding="utf-8"))
     airports = {p["id"]: p for p in load(a.points)["points"] if p.get("type") == "airport"}
-    doc = build(ff.load(a.npz, a.meta), load(a.ntu), load(a.metar) if a.metar else None, airports)
+    doc = build(ff.load(a.npz, a.meta), load(a.ntu), load(a.metar) if a.metar else None, airports,
+                recent=load(a.ntu_recent) if a.ntu_recent and os.path.exists(a.ntu_recent) else None)
     tmp = a.out + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
