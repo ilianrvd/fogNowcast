@@ -104,5 +104,35 @@ class FogPolygons(unittest.TestCase):
         self.assertEqual(self.m.observations(st, None, {}, NOW), [])
 
 
+    def test_metar_cloud_decides_near_airport(self):
+        f = grid()
+        f["clcl"][:] = 95.0                                    # ICON sees the fog itself as low cloud
+        airports = {"LBSF": {"lat": 42.6, "lon": 23.95, "elev_m": 500}}   # next to the saturated blob
+        rep = lambda ceil: {"reports": [{"id": "LBSF", "time": "2026-11-27T03:00:00Z", "t": 5.0, "td": 4.8,
+                                         "wind_kt": 0, "cloud_base_ft": ceil}]}
+        doc = self.m.build(f, {"stations": []}, rep(None), airports, NOW)       # FZFG / VV: no ceiling
+        self.assertIn("fog_conditions", {x["properties"]["class"] for x in doc["features"] if x["properties"]["lead_h"] == 0})
+        doc = self.m.build(f, {"stations": []}, rep(1500), airports, NOW)       # real BKN015
+        self.assertEqual([x for x in doc["features"] if x["properties"]["lead_h"] == 0], [])
+        far = {"LBXX": {"lat": 43.2, "lon": 23.0, "elev_m": 500}}                # ~90 km away: model cloud rules
+        doc = self.m.build(f, {"stations": []}, {"reports": [dict(rep(None)["reports"][0], id="LBXX", td=0.0)]}, far, NOW)
+        self.assertEqual([x for x in doc["features"] if x["properties"]["lead_h"] == 0], [])
+
+    def test_companion_station_gives_tendency_or_offset(self):
+        airports = {"LBSF": {"lat": 42.6967, "lon": 23.4114, "elev_m": 531}}
+        st = ntu([{"id": "NTU:21", "lat": 42.7195, "lon": 23.4005, "elev_m": 520, "t": 2.0, "td": 1.5, "wind_kt": 1.0}])
+        recent = {"columns": ["time", "id", "t", "td"], "rows": [["2026-11-27T03:01:00Z", "NTU:21", 2.5, 2.0]]}
+        metar = {"reports": [{"id": "LBSF", "time": "2026-11-27T03:00:00Z", "t": 4.0, "td": 3.0, "wind_kt": 0}]}
+        self.assertEqual(self.m.companions(st, airports), {"LBSF": "NTU:21"})
+        obs = self.m.observations(st, metar, airports, NOW, recent)
+        self.assertEqual([o["id"] for o in obs], ["LBSF"])                     # the station does not compete
+        self.assertAlmostEqual(obs[0]["t"], 3.5)                               # METAR + station change
+        self.assertAlmostEqual(obs[0]["td"], 2.5)
+        old = {"reports": [dict(metar["reports"][0], time="2026-11-27T01:00:00Z")]}
+        obs = self.m.observations(st, old, airports, NOW, recent)
+        self.assertEqual([o["id"] for o in obs], ["NTU:21"])                   # stale METAR: station, minus offset
+        self.assertAlmostEqual(obs[0]["t"], 2.0 - 0.9)
+
+
 if __name__ == "__main__":
     unittest.main()
