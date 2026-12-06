@@ -31,7 +31,7 @@ jobs:
         run: |
           curl -fsS --retry 2 --max-time 60 -o ntu_latest.json https://ilianrvd.github.io/fogNowcast/obs/ntu_latest.json
           metar=""
-          if curl -fsS --retry 2 --max-time 60 -o metar.json https://ilianrvd.github.io/nowcasting-public/obs/metar_latest.json; then metar="--metar metar.json"; fi
+          if curl -fsS --retry 2 --max-time 60 -o metar.json https://ilianrvd.github.io/airport-nowcast/obs/metar_latest.json; then metar="--metar metar.json"; fi
           python -m core.fog_polygons --npz fog_fields_icon_eu.npz --meta fog_fields_meta.json --ntu ntu_latest.json $metar --out fog_polygons.geojson
           ls -l fog_polygons.geojson
           python -c "import json;d=json.load(open('fog_polygons.geojson'));print(json.dumps({k:v for k,v in d.items() if k!='features'},ensure_ascii=False));from collections import Counter;print(Counter((f['properties']['lead_h'],f['properties']['class']) for f in d['features']))"

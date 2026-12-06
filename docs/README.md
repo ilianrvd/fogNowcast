@@ -6,9 +6,10 @@
 
 - **Всеки източник се тегли веднъж**, от един проект, и се публикува като файл в Pages с описан формат:
   - модели на мрежа (ICON-EU, GFS, IFS) → MultiConvect;
-  - радар, мълнии, METAR, сателит и общият списък на точките → nowcasting-public;
+  - радар, мълнии, сателит и общият списък на точките → nowcasting-public;
+  - METAR на живо → airport-nowcast (решение от 2026-12-06);
   - станции на НТУ → fogNowcast;
-  - SYNOP → nowcasting-public (заедно с METAR).
+  - SYNOP → nowcasting-public.
 
   Решението е от 2026-11-25. Докато другите проекти не публикуват новите файлове, fogNowcast работи със заместител (виж `docs/` на съответния формат).
 - Никой проект не тегли източник, който друг вече публикува.
@@ -52,7 +53,7 @@
 | клон `archive-live`: `ntu_live_ГГГГ-ММ.csv.gz` | [obs_ntu.md](obs_ntu.md#архив-на-живите-данни-клон-archive-live) | 1 | чернова |
 | клон `archive-fallback`: `fallback_ГГГГ-ММ-ДД.csv` | [obs_ntu.md](obs_ntu.md#архив-на-temperaturefallback-клон-archive-fallback) | 1 | чернова |
 | `archive-YYYY-MM`: `ntu_YYYY-MM.csv.gz`, `ntu_stations.json`, `ntu_import_meta.json` | [archive_ntu.md](archive_ntu.md) | 1 | чернова |
-| `obs/metar_latest.json`, `obs/synop_latest.json` (и двата: nowcasting-public) | [obs_metar_synop.md](obs_metar_synop.md) | 1 | чернова |
+| `obs/metar_latest.json` (airport-nowcast), `obs/synop_latest.json` (nowcasting-public) | [obs_metar_synop.md](obs_metar_synop.md) | 1 | чернова |
 | `obs/sat_fog_mask.json` (публикува nowcasting-public) | [obs_sat_fog_mask.md](obs_sat_fog_mask.md) | 1–2 | чернова |
 | клон `analysis-correction`: `correction_by_station.json`, `correction_report.md` | [correction_model.md](correction_model.md#изход) | 1 | чернова |
 | клон `archive-metar`: `manifest.json`, `metar/<ICAO>/<YYYY-MM>.csv.gz` (исторически METAR от IEM, за всички проекти) | [metar_archive.md](metar_archive.md) | 1 | чернова |
