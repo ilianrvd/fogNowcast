@@ -50,7 +50,7 @@ jobs:
           mkdir -p site/fog
           curl -fsS --retry 2 --max-time 60 -o model.json https://ilianrvd.github.io/multiconvect/latest_points.json
           metar=""
-          if curl -fsS --retry 2 --max-time 60 -o metar.json https://ilianrvd.github.io/nowcasting-public/obs/metar_latest.json; then metar="--metar metar.json"; fi
+          if curl -fsS --retry 2 --max-time 60 -o metar.json https://ilianrvd.github.io/airport-nowcast/obs/metar_latest.json; then metar="--metar metar.json"; fi
           python -m core.fog_points --model model.json --ntu site/obs/ntu_latest.json $metar --out site/fog/fog_points.json --manifest site/manifest.json
       - name: Fog polygons (uncalibrated)
         # corrected ICON-EU grid + all stations, 0-6 h (docs/fog_polygons.md); independent of the NTU ingest:

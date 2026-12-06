@@ -43,7 +43,7 @@ SITE = "https://ilianrvd.github.io/fogNowcast/"
 # read by core.fog_points (portal manifest.md, consumes[]); the model file is regenerated every 6 h, METAR every 30 min
 CONSUMES = [{"project": "multiconvect", "path": "latest_points.json", "max_age_min": 480},
             {"project": "multiconvect", "path": "fog_fields_icon_eu.npz", "max_age_min": 480},
-            {"project": "nowcasting-public", "path": "obs/metar_latest.json", "max_age_min": 60}]
+            {"project": "airport-nowcast", "path": "obs/metar_latest.json", "max_age_min": 60}]
 
 
 def with_header(schema, d):

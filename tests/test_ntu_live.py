@@ -221,7 +221,7 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(m["embed"], {"url": "index.html?embed=1", "min_height_px": 800, "gated": False})
         self.assertEqual([(c["project"], c["path"]) for c in m["consumes"]],
                          [("multiconvect", "latest_points.json"), ("multiconvect", "fog_fields_icon_eu.npz"),
-                          ("nowcasting-public", "obs/metar_latest.json")])
+                          ("airport-nowcast", "obs/metar_latest.json")])
         by = {p["id"]: p for p in m["products"]}
         self.assertEqual(set(by), {"ntu_latest", "ntu_recent", "ntu_fallback"})
         self.assertEqual(by["ntu_latest"]["data_time"], "2026-11-25T17:15:00Z")   # newest record, 5 min old

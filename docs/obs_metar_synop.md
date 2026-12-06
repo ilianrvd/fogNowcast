@@ -1,10 +1,10 @@
 # METAR и SYNOP: `obs/metar_latest.json`, `obs/synop_latest.json`
 
-> Чернова (етап 1). И двата файла се публикуват от **nowcasting-public** (решение от 2026-11-25), fogNowcast ги чете от Pages. **Форматът е на nowcasting-public** (`docs/formats/obs_metar.md` и `docs/formats/obs_synop.md` там); тук е само това, на което се опира fogNowcast. Ако форматите се разминават, верен е техният.
+> Чернова (етап 1). От 2026-12-06 METAR на живо е на **airport-nowcast** (решение на Илиан, `docs/ownership.md` в ilianrvd.github.io); форматът е същият като досегашния на nowcasting-public (`docs/formats/obs_metar.md` в airport-nowcast). SYNOP остава от **nowcasting-public** (решение от 2026-11-25, `docs/formats/obs_synop.md` там). fogNowcast ги чете от Pages; тук е само това, на което се опира fogNowcast. Ако форматите се разминават, верен е техният.
 
 ## Общо
 
-- Адреси: `https://ilianrvd.github.io/nowcasting-public/obs/metar_latest.json` и `.../obs/synop_latest.json`.
+- Адреси: `https://ilianrvd.github.io/airport-nowcast/obs/metar_latest.json` (от 2026-12-06; преди беше в nowcasting-public) и `https://ilianrvd.github.io/nowcasting-public/obs/synop_latest.json`.
 - Всеки файл: `generated_at` (кога е сглобен), `fetched_at` (кога последно е успяло изтеглянето), `source` (`awc`, `ogimet`), `reports`.
 - При неуспех или между заявките файлът се публикува със съобщенията от кеша и с оригиналните им `time`; `fetched_at` остава старо. Възрастта на данните се гледа по `time` и `fetched_at`, не по `generated_at`.
 - `id`: ICAO за METAR, `SYNOP:<WMO>` за SYNOP. `raw`: оригиналното съобщение, винаги се пази.
