@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install numpy
+      - run: pip install -c requirements.txt numpy
       - name: Restore fetched model runs
         # runs fetched by earlier attempts (also cancelled or failed ones, see the save step) are reused
         uses: actions/cache/restore@v4

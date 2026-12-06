@@ -1,1 +1,12 @@
-# Python 3.11. Зависимостите се добавят с PR-а, в който потрябват.
+# Python 3.11. Dependencies are added in the PR that needs them.
+# Upper bounds: a new major must not reach the scheduled runs by itself
+# (nowcasting-public, pysteps 2.0, 2026-12-05). The workflows install only the
+# packages they need, with this file as constraints: pip install -c requirements.txt PKG...
+# Raise a bound only in a PR, after the weekly probe (deps-probe.yml) passes with it.
+# Versions in use on 2026-12-06: numpy 2.4.6, contourpy 1.3.3, scikit-learn 1.9.1 (scipy 1.17.1).
+numpy>=2,<3
+contourpy>=1.2,<2
+# scikit-learn 1.10 (rc1 on 2026-12-01) removes deprecated APIs; raise after the probe.
+scikit-learn>=1.5,<1.10
+# scipy comes with scikit-learn.
+scipy>=1.13,<2

@@ -1,0 +1,73 @@
+# Седмична проба на зависимостите. Пуска тестовете два пъти: с версиите в границите
+# от requirements.txt и с най-новите версии без горните граници. Отваря issue
+# (назначено на собственика), ако има версия извън границите или тест, който пада
+# само с най-новите версии. Ред с „# hold“ е умишлено задържана версия: границата
+# му остава и в пробата. Не променя нищо друго.
+name: deps-probe
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1"     # понеделник 05:23 UTC
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"     # same as the scheduled runs
+
+      - name: Версии в границите
+        run: pip install -r requirements.txt pytest packaging
+
+      - name: Тестове с версиите в границите
+        continue-on-error: true
+        run: python -m pytest -q tests --junitxml=/tmp/bounded.xml
+
+      - name: Най-новите версии (без горни граници)
+        run: |
+          # strip upper bounds, except on lines marked "# hold"
+          sed -E '/#.*hold/!s/,?<=?[^,#[:space:]]+//g' requirements.txt > /tmp/req-latest.txt
+          cat /tmp/req-latest.txt
+          pip install -U -r /tmp/req-latest.txt
+
+      - name: Тестове с най-новите версии
+        continue-on-error: true
+        run: python -m pytest -q tests --junitxml=/tmp/latest.xml
+
+      - name: Сравнение
+        id: cmp
+        run: |
+          n=$(python tools/deps_probe.py requirements.txt /tmp/report.md /tmp/bounded.xml /tmp/latest.xml)
+          echo "problems=$n" >> "$GITHUB_OUTPUT"
+          cat /tmp/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Issue
+        if: steps.cmp.outputs.problems != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="Зависимости: нова версия извън границите или падащи тестове"
+          RUN="Пускане: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          num=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            # comment only when the report differs from the last one (no weekly repeats)
+            last=$(gh issue view "$num" --json body,comments --jq '(.comments | last | .body) // .body')
+            if [ "$(printf '%s\n' "$last" | tr -d '\r' | grep -v '^Пускане: ')" = "$(grep -v '^Пускане: ' /tmp/report.md)" ]; then
+              echo "Same report as in issue #$num, no new comment."
+              exit 0
+            fi
+            { cat /tmp/report.md; echo; echo "$RUN"; } > /tmp/body.md
+            gh issue comment "$num" --body-file /tmp/body.md
+          else
+            { cat /tmp/report.md; echo; echo "$RUN"; } > /tmp/report.md.tmp && mv /tmp/report.md.tmp /tmp/report.md
+            gh issue create --title "$TITLE" --body-file /tmp/report.md --assignee "${{ github.repository_owner }}"
+          fi
