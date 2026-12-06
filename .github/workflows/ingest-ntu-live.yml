@@ -57,7 +57,7 @@ jobs:
         # on any failure the previous fog/fog_polygons.geojson stays (its generated_at shows how old it is)
         continue-on-error: true
         run: |
-          pip install -q numpy contourpy
+          pip install -q -c requirements.txt numpy contourpy
           base=https://ilianrvd.github.io/multiconvect
           curl -fsS --retry 2 --max-time 120 -o fields.npz $base/fog_fields_icon_eu.npz
           curl -fsS --retry 2 --max-time 60 -o fields_meta.json $base/fog_fields_meta.json

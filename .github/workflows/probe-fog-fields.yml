@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install numpy contourpy
+      - run: pip install -c requirements.txt numpy contourpy
       - name: Download
         run: |
           base=https://ilianrvd.github.io/multiconvect
